@@ -17,6 +17,7 @@ export const ENDPOINTS = {
     `/perencanaan-data/get-data-vendor/${id}`,
 
   getPerencanaanList: "/perencanaan-data/table-list-prencanaan-data",
+  getPerencanaanListNew: "/perencanaan-data",
 
   getTableListPengumpulan: "/pengumpulan-data/table-list-pengumpulan",
   generateLinkPengumpulan: (id: string | number) =>

@@ -8,6 +8,8 @@ import { useClientRole } from "@components/ui/navigation-bar-atom/use-client-rol
 import { useHoverDelay } from "@components/ui/navigation-bar-atom/use-hover-delay";
 import NavItem from "@components/ui/navigation-bar-atom/nav-item";
 import ProfileMenu from "@components/ui/navigation-bar-atom/profile-menu";
+import { useEffect } from 'react'
+import { useMySettings } from "@store/settings";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -29,6 +31,12 @@ export default function Navbar() {
     localStorage.removeItem("role");
     window.location.href = "/login";
   };
+  
+  const { settings , fetchSettings }= useMySettings()
+
+  useEffect(function(){
+    fetchSettings()
+  },[fetchSettings])
 
   return (
     <nav className="flex justify-between items-center mt-8 mx-8">
@@ -36,11 +44,11 @@ export default function Navbar() {
         href="/dashboard"
         className="bg-solid_basic_blue_500 flex items-center rounded-full py-6 px-7 transition-transform duration-300 ease-in-out hover:scale-110 active:scale-95">
         <Image
-          src="/images/navigation-bar/logo.svg"
-          alt="SIPASTI Logo"
+          src={settings.logo_url}
+          alt={settings.name}
           width={116}
           height={18}
-          className="w-auto transition-transform duration-300 ease-in-out"
+          className="w-auto transition-transform duration-300 ease-in-out max-h-[18px]"
           priority
         />
       </Link>

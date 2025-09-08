@@ -4,7 +4,7 @@ export const NAV_LINKS: LinkItem[] = [
   { href: "/dashboard", label: "Beranda", roles: [] },
 
   {
-    href: "/perencanaan-data/informasi-umum",
+    href: "/perencanaan-data",
     label: "Perencanaan Data",
     activePath: "/perencanaan-data",
     roles: [],

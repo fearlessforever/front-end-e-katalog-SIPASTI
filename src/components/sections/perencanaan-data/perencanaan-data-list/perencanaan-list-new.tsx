@@ -1,0 +1,196 @@
+"use client";
+
+import * as React from "react";
+import { useMemo, useState } from "react";
+import DataTableMui, { type ColumnDef } from "@components/ui/table";
+import Pagination from "@components/ui/pagination";
+import SearchBox from "@components/ui/searchbox";
+import type { ApiPerencanaanListResponse, PerencanaanRow } from "../../../../types/perencanaan-data/perencanaan-list";
+import { useFetch } from "@hooks/perencanaan-data/use-fetch";
+import http from "@lib/api/https";
+import { ENDPOINTS } from "@constants/endpoints";
+import { useMySettings } from "@store/settings";
+import { Button } from "@mui/material";
+
+type SBFilter = import("@components/ui/searchbox").FilterOption;
+
+const ITEMS_PER_PAGE = 10;
+
+const DEFAULT_FILTERS: SBFilter[] = [
+  // { label: "Nama Paket", value: "nama_paket", checked: false },
+  // { label: "Nama Balai", value: "nama_balai", checked: false },
+  // { label: "Nama PPK", value: "nama_ppk", checked: false },
+  // { label: "Jabatan PPK", value: "jabatan_ppk", checked: false },
+  { label: "Region", value: "region", checked: false },
+  { label: "Period", value: "periode", checked: false },
+  // { label: "Kode RUP", value: "kode_rup", checked: false },
+  // { label: "Status", value: "status", checked: false },
+];
+
+export default function PerencanaanDataListNew() {
+  const [refresh,setRefresh]=useState(false)
+
+  const getPerencanaanList = useMemo(()=>{
+    return async function(){
+      const { data } = await http.get<ApiPerencanaanListResponse>(
+        ENDPOINTS.getPerencanaanListNew + `?_t=${ refresh ? (new Date).getTime() : '' }`
+      );
+      return data?.data ?? [];
+    }
+  },[refresh])
+
+  const { data, error, loading } = useFetch<PerencanaanRow[]>(getPerencanaanList);
+  const allData = useMemo<PerencanaanRow[]>(
+    () => (Array.isArray(data) ? (data as PerencanaanRow[]) : []),
+    [data]
+  );
+
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedFields, setSelectedFields] = useState<
+    (keyof PerencanaanRow)[]
+  >([]);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const columns: ColumnDef<PerencanaanRow>[] = useMemo(
+    () => [
+      { key: "nama_paket", header: "Nama Paket" },
+      { key: "nama_balai", header: "Nama Balai" },
+      { key: "nama_ppk", header: "Nama PPK" },
+      { key: "jabatan_ppk", header: "Jabatan PPK" },
+      { key: "kode_rup", header: "Kode RUP" },
+      { key: "periode", header: "Period" },
+      { key: "region", header: "Region" },
+      { key: "status", header: "Status" },
+    ],
+    []
+  );
+
+  const filteredData = useMemo(() => {
+    let items = [...allData];
+    const q = searchQuery.trim().toLowerCase();
+    if (q.length > 0) {
+      const scanAll = selectedFields.length === 0;
+      items = items.filter((item) => {
+        if (scanAll)
+          return Object.values(item).some((v) =>
+            String(v).toLowerCase().includes(q)
+          );
+        return selectedFields.some((k) =>
+          String(item[k] ?? "")
+            .toLowerCase()
+            .includes(q)
+        );
+      });
+    }
+    const uniq = new Map<string | number, PerencanaanRow>();
+    items.forEach((it) => uniq.set(it.id, it));
+    return Array.from(uniq.values());
+  }, [allData, searchQuery, selectedFields]);
+
+  const total = filteredData.length;
+
+  const handleSearch = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const handleFilterClick = (filters: SBFilter[]) => {
+    const selected = filters
+      .filter((f) => f.checked)
+      .map((f) => f.value)
+      .filter(
+        (v): v is keyof PerencanaanRow => typeof v === "string"
+      ) as (keyof PerencanaanRow)[];
+    setSelectedFields(selected);
+    setCurrentPage(1);
+  };
+
+  const { settings } = useMySettings()
+
+  const eventRefresh = function(){
+    setRefresh(!refresh)
+  }
+
+  return (
+    <div className="p-8">
+      <div className="space-y-3">
+        <div className="flex flex-row justify-between items-center mt-8 mb-7">
+          <h1 className="text-H3 font-bold">Perencanaan Data</h1>
+          <div className="flex flex-row gap-1">
+            <SearchBox
+              placeholder="Cari Data..."
+              onSearch={handleSearch}
+              withFilter
+              filterOptions={DEFAULT_FILTERS}
+              onFilterClick={handleFilterClick}
+            />
+            <ButtonRefrest eventRefresh={eventRefresh}/>
+          </div>
+        </div>
+        <div className="flex">
+          <h4 className="text-4 font-bold"> {settings.name}</h4>
+        </div>
+
+        {error && <div className="text-red-600">Error: {error}</div>}
+        {loading && <div>Memuat data…</div>}
+
+        {!loading && !error && (
+          <>
+            <DataTableMui<PerencanaanRow>
+              columns={columns}
+              data={filteredData}
+              striped
+              stickyHeader
+              pagination={{
+                currentPage,
+                itemsPerPage: ITEMS_PER_PAGE,
+                total,
+                onPageChange: setCurrentPage,
+              }}
+            />
+            <Pagination
+              currentPage={currentPage}
+              itemsPerPage={ITEMS_PER_PAGE}
+              totalData={total}
+              onPageChange={setCurrentPage}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const ButtonRefrest = function({ eventRefresh }: ButtonRefrestProps){
+  return(
+    <Button
+      type="button"
+      onClick={eventRefresh}
+      variant="outlined"
+      sx={{
+        height: 46,
+        minWidth: 119,
+        borderRadius: "16px",
+        textTransform: "none",
+        fontSize: "0.875rem",
+        fontFamily: "var(--font-family-sans)",
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        borderWidth: 2,
+        backgroundColor:'var(--color-solid-basic-green-600)',
+        color: "var(--color-emphasis-light-on-surface-medium)",
+        borderColor: "var(--color-solid-basic-neutral-300)",
+        "&:hover": {
+          borderColor: "var(--color-solid-basic-blue-400)",
+          backgroundColor: "var(--color-solid-basic-blue-50)",
+        },
+      }}>
+      <span className="text-Small font-medium">Refresh</span>
+    </Button>
+  )
+}
+
+type ButtonRefrestProps = {
+  eventRefresh:()=>void
+}

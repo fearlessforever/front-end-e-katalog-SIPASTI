@@ -1,0 +1,3 @@
+## Optional
+ - bukan bug, tapi repo ny harus ny ada beberapa folder yg jika memang content ny seharus ny ditambahkan kedalam .gitignore untuk menghindari push ke remote git data yg tidak perlu seperti isi dari -> fe.zip
+ - Project FE ini bnyak menggunakan client side rendering , akan lebih bagus di set untuk SSR dan sebagian CSR jika perlu interactive ( mungkin emang disengaja untuk buat halaman static )
